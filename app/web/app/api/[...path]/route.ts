@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApiKey } from "@/lib/api-key";
+import { localAiSettingsAllowed } from "@/lib/local-ai-settings";
 
 // A route handler (rather than next.config.ts rewrites) because rewrites
 // can't attach a header to the proxied request — and the shared API key
@@ -8,9 +9,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   if (path.join("/") === "ai/config" && req.method !== "GET") {
-    const origin = req.headers.get("origin");
-    const host = req.nextUrl.hostname;
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(host) || (origin && origin !== req.nextUrl.origin)) {
+    if (!localAiSettingsAllowed(req.headers.get("host"), req.headers.get("origin"), process.env.WEB_ORIGIN)) {
       return NextResponse.json({ error: "AI settings are only available from this Mac’s local workspace." }, { status: 403 });
     }
   }
