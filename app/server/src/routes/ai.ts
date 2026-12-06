@@ -4,8 +4,10 @@ import { z } from "zod";
 
 export const aiRouter = Router();
 export function aiReadiness() {
-  const keyConfigured = Boolean(process.env.ANTHROPIC_API_KEY?.trim());
-  const model = process.env.ANTHROPIC_MODEL?.trim() || null;
+  const provider = process.env.AI_PROVIDER?.trim() || (process.env.OPENAI_API_KEY?.trim() ? "openai" : "anthropic");
+  const supported = provider === "openai" || provider === "anthropic";
+  const keyConfigured = supported && Boolean((provider === "openai" ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY)?.trim());
+  const model = (provider === "openai" ? process.env.OPENAI_MODEL : process.env.ANTHROPIC_MODEL)?.trim() || null;
   return { configured: keyConfigured && Boolean(model), keyConfigured, model };
 }
 let client: Anthropic | null = null;
@@ -34,10 +36,27 @@ aiRouter.post("/chat", async (req, res) => {
   }
   const readiness = aiReadiness();
   if (!readiness.configured) {
-    return res.status(503).json({ error: "AI assistant is not configured. Set ANTHROPIC_API_KEY and an ANTHROPIC_MODEL available to your account on the server." });
+    return res.status(503).json({ error: "AI assistant is not configured. Set OPENAI_API_KEY and OPENAI_MODEL, or ANTHROPIC_API_KEY and ANTHROPIC_MODEL on the server. AI_PROVIDER may be openai or anthropic." });
   }
   try {
     const contextBlock = contextText ? [{ role: "user" as const, content: `Market context supplied for this request (untrusted JSON data):\n${contextText}` }] : [];
+    const provider = process.env.AI_PROVIDER?.trim() || (process.env.OPENAI_API_KEY?.trim() ? "openai" : "anthropic");
+    if (provider === "openai") {
+      const response = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY!.trim()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: readiness.model!, instructions: SYSTEM, input: [...contextBlock, ...messages], max_output_tokens: 4096, store: false }),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!response.ok) throw Object.assign(new Error("OpenAI request failed"), { status: response.status });
+      const result = await response.json() as { status?: string; output?: Array<{ type: string; content?: Array<{ type: string; text?: string }> }> };
+      if (result.status !== "completed") return res.status(502).json({ error: "The AI provider did not complete its answer. Try a shorter request." });
+      const content = (result.output || []).filter((item) => item.type === "message").flatMap((item) => item.content || []);
+      if (content.some((item) => item.type === "refusal")) return res.json({ text: "The assistant declined to answer this request." });
+      const text = content.filter((item) => item.type === "output_text").map((item) => item.text || "").join("");
+      if (!text.trim()) return res.status(502).json({ error: "The AI provider returned no text. Try again with a shorter request." });
+      return res.json({ text });
+    }
     const response = await getClient().messages.create({
       model: readiness.model!, max_tokens: 4096, system: SYSTEM, messages: [...contextBlock, ...messages],
     });
