@@ -19,6 +19,9 @@ Keep private values in environment variables or a local `.env` file. Environment
 
 | Variable | Purpose |
 | --- | --- |
+| `OPENAI_API_KEY` | Your OpenAI API project key; keep it server-side. |
+| `OPENAI_MODEL` | An exact Responses API model ID available to your account. Required with the OpenAI key. |
+| `AI_PROVIDER` | Optional: `openai` or `anthropic`. Defaults to OpenAI when its key is present, otherwise Anthropic. No automatic fallback between paid providers. |
 | `ANTHROPIC_API_KEY` | Your Anthropic account key for assistant requests. |
 | `ANTHROPIC_MODEL` | An exact model ID available to your account. Both this and the key are required. |
 | `DATA_DIR` | Local portfolio, key and cache storage directory. Use a separate directory for test runs. |
