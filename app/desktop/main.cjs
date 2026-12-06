@@ -44,6 +44,7 @@ app.whenReady().then(async () => {
   const origin = `http://127.0.0.1:${webPort}`;
   const env = { ...process.env, NODE_ENV: 'production', DATA_DIR: data, API_KEY: randomBytes(32).toString('hex'), API_HOST: '127.0.0.1', API_PORT: String(apiPort), API_URL: `http://127.0.0.1:${apiPort}`, WEB_ORIGIN: origin, PORT: String(webPort), HOSTNAME: '127.0.0.1', NEXT_TELEMETRY_DISABLED: '1', INTELLIGENCE_API_URL: `http://127.0.0.1:${wmApiPort}`, LOCAL_API_PORT: String(wmApiPort), LOCAL_API_RESOURCE_DIR: join(base, 'worldmonitor'), LOCAL_API_DATA_DIR: join(data, 'worldmonitor'), LOCAL_API_MODE: 'desktop-sidecar', LOCAL_API_CLOUD_FALLBACK: 'true', LOCAL_API_APP_VERSION: '2.11.6', LOCAL_API_TOKEN: randomBytes(32).toString('hex'), WM_SESSION_SECRET: randomBytes(32).toString('hex'), JJ_PARENT_ORIGIN: origin };
   env.INTELLIGENCE_TOKEN = env.LOCAL_API_TOKEN;
+  env.JJ_AI_CONFIG_FILE = join(data, ".openai-connection.json");
   delete env.NODE_OPTIONS;
   function start(script, cwd) {
     const p = spawn(join(base, 'node'), [script], { cwd, env, stdio: ['ignore', log, log] });

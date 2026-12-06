@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { apiGet, apiPost, type Quote } from "../../lib/api";
 import { useTerminal } from "../../store/terminal";
+import Icon from "../Icon";
 import type { ServiceStatus } from "../../lib/status";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -46,22 +47,20 @@ export default function AiWidget() {
   return (
     <div className="flex flex-col h-full">
       <div className="p-2 border-b border-[var(--border)] dim text-[10px]">{configured ? "Provider configured. Requests use your server’s AI account; responses require review." : "Configure an AI key and model on the server to enable research questions."} <button className="amber" onClick={() => openSettings(true)}>Connection settings</button></div>
-      <div ref={scrollRef} className="flex-1 overflow-auto p-2 space-y-2 min-h-0">
+      <div ref={scrollRef} className="flex-1 overflow-auto ai-conversation min-h-0">
         {messages.length === 0 && (
-          <div className="dim">
-            Ask about {activeSymbol}, the market, an indicator, or a headline. The current quote is shared as context.
-          </div>
+          <div className="ai-empty"><Icon name="sparkles" size={30}/><h3>A second perspective.</h3><p>Explore {activeSymbol}, unpack a headline, or make sense of a market move. Your current quote adds context.</p><div className="ai-starters">{["Explain the latest quote", "What evidence is missing?"].map(text => <button key={text} onClick={() => setInput(text)} disabled={!configured}>{text}</button>)}</div></div>
         )}
         {messages.map((m, i) => (
-          <div key={i}>
-            <span className={m.role === "user" ? "amber" : "up"}>{m.role === "user" ? "YOU" : "AI"} ›</span>{" "}
+          <div key={i} className={`ai-message ${m.role}`}>
+            <div className="ai-message-label">{m.role === "user" ? "YOU" : "J&J ASSISTANT"}</div>
             <span className="whitespace-pre-wrap">{m.content}</span>
           </div>
         ))}
-        {chat.isPending && <div className="dim">thinking…</div>}
+        {chat.isPending && <div className="ai-pending" role="status"><i/><i/><i/><span>Considering the evidence…</span></div>}
         {chat.error && <div className="down">{(chat.error as Error).message}</div>}
       </div>
-      <div className="flex gap-1 p-1 border-t border-[var(--border)] shrink-0">
+      <div className="ai-composer shrink-0">
         <input
           className="flex-1 min-w-0"
           aria-label="Research assistant question"

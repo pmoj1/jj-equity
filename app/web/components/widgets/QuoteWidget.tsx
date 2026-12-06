@@ -16,7 +16,7 @@ export default function QuoteWidget({ widget }: { widget: WidgetInstance }) {
       if (!quote) throw new Error(`No quote is currently available for ${symbol}.`);
       return quote;
     },
-    refetchInterval: 1_000,
+    refetchInterval: 30_000,
   });
   // FINRA's Reg SHO file only updates once a day (next-morning), so no point polling it fast.
   const { data: shortVol } = useQuery({

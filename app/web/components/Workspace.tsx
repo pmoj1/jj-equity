@@ -26,6 +26,7 @@ import CalendarWidget from "./widgets/CalendarWidget";
 import InsiderWidget from "./widgets/InsiderWidget";
 import TvWidget from "./widgets/TvWidget";
 import RecapWidget from "./widgets/RecapWidget";
+import Icon from "./Icon";
 import WidgetErrorBoundary from "./WidgetErrorBoundary";
 
 const Grid = WidthProvider(GridLayout);
@@ -120,14 +121,14 @@ export default function Workspace() {
   const symbolAware = new Set(["quote", "chart", "news", "options", "insider"]);
   const panel = (widget: WidgetInstance) => <section className="terminal-panel" aria-label={WIDGET_TITLES[widget.type]}>
     <div className="panel-title"><span>{WIDGET_TITLES[widget.type]}{symbolAware.has(widget.type) && <SymbolTag widget={widget} activeSymbol={activeSymbol} />}</span>
-      <span className="panel-actions">{symbolAware.has(widget.type) && <button aria-label={widget.linked ? `Unlink ${WIDGET_TITLES[widget.type]} from active symbol` : `Link ${WIDGET_TITLES[widget.type]} to active symbol`} title={widget.linked ? "Linked to the active symbol" : "Independent symbol"} onMouseDown={(event) => event.stopPropagation()} onClick={() => toggleLinked(widget.id)} className={widget.linked ? "amber" : "dim"}>⛓</button>}
-        <button aria-label={`Remove ${WIDGET_TITLES[widget.type]} panel`} onMouseDown={(event) => event.stopPropagation()} onClick={() => removeWidget(widget.id)} className="dim">×</button>
+      <span className="panel-actions">{symbolAware.has(widget.type) && <button aria-label={widget.linked ? `Unlink ${WIDGET_TITLES[widget.type]} from active symbol` : `Link ${WIDGET_TITLES[widget.type]} to active symbol`} title={widget.linked ? "Linked to the active symbol" : "Independent symbol"} onMouseDown={(event) => event.stopPropagation()} onClick={() => toggleLinked(widget.id)} className={widget.linked ? "amber" : "dim"}><Icon name="link" size={15}/></button>}
+        <button aria-label={`Remove ${WIDGET_TITLES[widget.type]} panel`} onMouseDown={(event) => event.stopPropagation()} onClick={() => removeWidget(widget.id)} className="dim"><Icon name="close" size={16}/></button>
       </span>
     </div><div className="widget-body"><WidgetErrorBoundary name={WIDGET_TITLES[widget.type]}><WidgetBody widget={widget} /></WidgetErrorBoundary></div>
   </section>;
   if (!widgets.length) return <div className="empty-desk"><h2>A clear desk.</h2><p>Add a chart, a source feed or a research tool from the panel library.</p><button className="term-btn" onClick={() => setPanelsOpen(true)}>Open panel library</button></div>;
   if (compact) return <div className="mobile-panels">{widgets.map((widget) => <div key={widget.id} className={`mobile-panel mobile-panel-${widget.type}`}>{panel(widget)}</div>)}</div>;
-  return <Grid key={activeDesk} className="layout" layout={layout} cols={12} rowHeight={28} margin={[8, 8]} draggableHandle=".panel-title" draggableCancel="button,input,select,a" onLayoutChange={(next) => setLayout(next.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })))}>
+  return <Grid key={activeDesk} className="layout" layout={layout} cols={12} rowHeight={28} margin={[16, 16]} draggableHandle=".panel-title" draggableCancel="button,input,select,a" onLayoutChange={(next) => setLayout(next.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })))}>
     {widgets.map((widget) => <div key={widget.id}>{panel(widget)}</div>)}
   </Grid>;
 }

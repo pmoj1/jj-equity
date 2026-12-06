@@ -1,0 +1,31 @@
+# Apply only after reviewing Render's plan and disk pricing.
+services:
+  - type: web
+    name: jj-equity
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./app/hosting/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit
+    disk:
+      name: jj-equity-private-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: JJ_REQUIRE_LOGIN
+        value: "1"
+      - key: JJ_ACCESS_USER
+        sync: false
+      - key: JJ_ACCESS_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: AI_PROVIDER
+        value: openai
+      - key: API_KEY
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data

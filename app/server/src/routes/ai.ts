@@ -1,8 +1,43 @@
 import { Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import * as aiFs from "node:fs";
+import * as aiPath from "node:path";
+
+// Only the desktop launcher opts into local credential entry. Hosted deployments
+// configure secrets through their host and never expose this settings endpoint.
+const aiConfigFile = process.env.JJ_AI_CONFIG_FILE;
+if (aiConfigFile) {
+  try {
+    const saved = JSON.parse(aiFs.readFileSync(aiConfigFile, "utf8"));
+    if (!process.env.OPENAI_API_KEY && typeof saved.key === "string" && typeof saved.model === "string") {
+      process.env.OPENAI_API_KEY = saved.key; process.env.OPENAI_MODEL = saved.model; process.env.AI_PROVIDER = "openai";
+    }
+  } catch { /* No saved desktop connection yet. */ }
+}
 
 export const aiRouter = Router();
+aiRouter.get("/config", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  return res.json({ enabled: Boolean(aiConfigFile), model: aiReadiness().model });
+});
+aiRouter.post("/config", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!aiConfigFile || !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "")) return res.status(403).json({ error: "Use your host’s private environment settings to configure OpenAI." });
+  const parsed = z.object({ key: z.string().trim().min(20).max(512).startsWith("sk-"), model: z.string().trim().min(1).max(120).regex(/^[a-zA-Z0-9._:-]+$/) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Enter a valid OpenAI API key and model ID." });
+  try {
+    const { key, model } = parsed.data;
+    const check = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(model)}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
+    if (!check.ok) return res.status(check.status === 429 ? 429 : 400).json({ error: check.status === 429 ? "OpenAI is rate-limited. Please try again shortly." : "OpenAI could not verify this key and model. Check the model ID and key permissions." });
+    aiFs.mkdirSync(aiPath.dirname(aiConfigFile), { recursive: true, mode: 0o700 });
+    const temporary = `${aiConfigFile}.${process.pid}.tmp`;
+    aiFs.writeFileSync(temporary, JSON.stringify({ key, model }), { mode: 0o600 });
+    aiFs.chmodSync(temporary, 0o600); aiFs.renameSync(temporary, aiConfigFile);
+    process.env.OPENAI_API_KEY = key; process.env.OPENAI_MODEL = model; process.env.AI_PROVIDER = "openai";
+    return res.json({ configured: true, model });
+  } catch { return res.status(502).json({ error: "The connection could not be verified or saved. Try again shortly." }); }
+});
 export function aiReadiness() {
   const provider = process.env.AI_PROVIDER?.trim() || (process.env.OPENAI_API_KEY?.trim() ? "openai" : "anthropic");
   const supported = provider === "openai" || provider === "anthropic";

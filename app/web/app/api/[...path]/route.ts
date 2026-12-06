@@ -7,6 +7,13 @@ import { getApiKey } from "@/lib/api-key";
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
+  if (path.join("/") === "ai/config" && req.method !== "GET") {
+    const origin = req.headers.get("origin");
+    const host = req.nextUrl.hostname;
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(host) || (origin && origin !== req.nextUrl.origin)) {
+      return NextResponse.json({ error: "AI settings are only available from this Mac’s local workspace." }, { status: 403 });
+    }
+  }
   const url = `${API_URL}/api/${path.join("/")}${req.nextUrl.search}`;
   const apiKey = getApiKey();
 
