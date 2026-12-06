@@ -7,7 +7,7 @@ async function request(body: unknown) {
   const res: any = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
   await handler({ body }, res); return res;
 }
-afterEach(() => { vi.unstubAllEnvs(); create.mockReset(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); create.mockReset(); });
 describe("J&J research assistant boundary", () => {
   it("fails without configured credentials and model without calling a paid API", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", ""); vi.stubEnv("ANTHROPIC_MODEL", "");
@@ -34,5 +34,36 @@ describe("J&J research assistant boundary", () => {
     const res = await request({ messages: [{ role: "user", content: "Explain" }] });
     expect(res.status).toHaveBeenCalledWith(502);
     expect(JSON.stringify(res.json.mock.calls)).not.toContain("private credential");
+  });
+});
+
+describe("OpenAI assistant", () => {
+  it("uses the Responses API and keeps the key server-side", async () => {
+    vi.stubEnv("AI_PROVIDER", "openai");
+    vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
+    vi.stubEnv("OPENAI_MODEL", "test-openai-model");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "OpenAI answer" }] }] }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await request({ messages: [{ role: "user", content: "Explain" }], context: { source: "sample" } });
+    expect(res.json).toHaveBeenCalledWith({ text: "OpenAI answer" });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.openai.com/v1/responses");
+    expect(options.headers.Authorization).toBe("Bearer test-openai-key");
+    expect(JSON.parse(options.body)).toMatchObject({ model: "test-openai-model", store: false, max_output_tokens: 4096 });
+    expect(JSON.parse(options.body).input).toHaveLength(2);
+    expect(create).not.toHaveBeenCalled();
+  });
+  it("rejects missing model configuration without calling OpenAI", async () => {
+    vi.stubEnv("AI_PROVIDER", "openai"); vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("OPENAI_MODEL", "");
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    expect((await request({ messages: [{ role: "user", content: "Explain" }] })).status).toHaveBeenCalledWith(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("sanitizes OpenAI errors", async () => {
+    vi.stubEnv("AI_PROVIDER", "openai"); vi.stubEnv("OPENAI_API_KEY", "test-only"); vi.stubEnv("OPENAI_MODEL", "test-model");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    const res = await request({ messages: [{ role: "user", content: "Explain" }] });
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(JSON.stringify(res.json.mock.calls)).not.toContain("test-only");
   });
 });
