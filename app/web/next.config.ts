@@ -6,6 +6,7 @@ import path from "node:path";
 // web/lib/api-key.ts.
 const nextConfig: NextConfig = {
   output: "standalone",
+  webpack(config) { if (process.env.JJ_NO_BUILD_CACHE === "1") config.cache = false; return config; },
   outputFileTracingRoot: path.resolve(__dirname, ".."),
   // Keep the installed application bundle read-only; use the memory cache.
   experimental: { isrFlushToDisk: false },

@@ -16,7 +16,7 @@ export const DESKS = ["personal", "markets", "intelligence", "research"] as cons
 export type DeskId = typeof DESKS[number];
 export type Desk = { widgets: WidgetInstance[]; layout: LayoutItem[] };
 export type DeskCollection = Record<DeskId, Desk>;
-export const DESK_LABELS: Record<DeskId, string> = { personal: "My desk", markets: "Markets", intelligence: "Intelligence", research: "Research" };
+export const DESK_LABELS: Record<DeskId, string> = { personal: "My desk", markets: "Markets", intelligence: "Situation room", research: "Research" };
 export const WIDGET_GROUPS: Array<{ label: string; items: WidgetType[] }> = [
   { label: "Markets", items: ["chart", "quote", "watchlist", "news", "heatmap", "screener", "crypto", "macro", "options"] },
   { label: "Intelligence", items: ["global-map", "world-news", "country-risk", "energy-intel", "shipping-intel", "hazard-intel", "military-intel", "cyber-intel"] },

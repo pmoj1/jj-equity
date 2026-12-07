@@ -128,7 +128,7 @@ export default function Workspace() {
   </section>;
   if (!widgets.length) return <div className="empty-desk"><h2>A clear desk.</h2><p>Add a chart, a source feed or a research tool from the panel library.</p><button className="term-btn" onClick={() => setPanelsOpen(true)}>Open panel library</button></div>;
   if (compact) return <div className="mobile-panels">{widgets.map((widget) => <div key={widget.id} className={`mobile-panel mobile-panel-${widget.type}`}>{panel(widget)}</div>)}</div>;
-  return <Grid key={activeDesk} className="layout" layout={layout} cols={12} rowHeight={28} margin={[16, 16]} draggableHandle=".panel-title" draggableCancel="button,input,select,a" onLayoutChange={(next) => setLayout(next.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })))}>
+  return <Grid key={activeDesk} className="layout" layout={layout} cols={12} rowHeight={28} margin={[10, 10]} draggableHandle=".panel-title" draggableCancel="button,input,select,a" onLayoutChange={(next) => setLayout(next.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })))}>
     {widgets.map((widget) => <div key={widget.id}>{panel(widget)}</div>)}
   </Grid>;
 }
